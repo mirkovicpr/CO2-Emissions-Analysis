@@ -44,17 +44,18 @@ print("Broj duplikata: ", df.duplicated().sum())
 # plt.tight_layout()
 # plt.show()
 
-plt.figure(figsize=(9, 7))
-sns.heatmap(df.select_dtypes("number").corr(), annot=True, fmt=".2f", cmap="coolwarm")
-plt.title("Korelacije numeričkih atributa")
-plt.show()
+#Heatmap
+# plt.figure(figsize=(9, 7))
+# sns.heatmap(df.select_dtypes("number").corr(), annot=True, fmt=".2f", cmap="coolwarm")
+# plt.title("Korelacije numeričkih atributa")
+# plt.show()
 
-plt.figure(figsize=(9, 6))
-sns.scatterplot(data=df, x="fuel_comb", y="co2", hue="fuel_type", alpha=0.6)
-plt.title("CO2 emisija vs kombinovana potrošnja")
-plt.xlabel("Kombinovana potrošnja (L/100 km)")
-plt.ylabel("CO2 (g/km)")
-plt.show()
+# plt.figure(figsize=(9, 6))
+# sns.scatterplot(data=df, x="fuel_comb", y="co2", hue="fuel_type", alpha=0.6)
+# plt.title("CO2 emisija vs kombinovana potrošnja")
+# plt.xlabel("Kombinovana potrošnja (L/100 km)")
+# plt.ylabel("CO2 (g/km)")
+# plt.show()
 
 # fig, ax = plt.subplots(1, 2, figsize=(14, 5))
 # sns.scatterplot(data=df, x="engine_size", y="co2", hue="fuel_type", alpha=0.5, ax=ax[0])
@@ -75,6 +76,42 @@ plt.show()
 # plt.title("CO2 po tipu goriva")
 # plt.show()
 
-for fuel, grupa in df.groupby("fuel_type"):
-    if len(grupa) > 1:
-        print(fuel, round(grupa["fuel_comb"].corr(grupa["co2"]), 4))
+#Clean data
+
+#Drop duplicates
+print("Pocetno: ", df.shape)
+df = df.drop_duplicates().reset_index(drop=True)
+print("Posle uklanjanja duplikata: ", df.shape)
+
+#Drop fuel type gas(N)
+df = df[df["fuel_type"] != "N"].reset_index(drop=True)
+print("Posle uklanjanja N: ", df.shape)
+
+#Drop unsed columns 
+df = df.drop(columns=["model","fuel_comb_mpg"])
+
+trans = df["transmission"].str.extract(r"^([A-Z]+)(\d*)$")
+df["trans_type"] = trans[0]
+df["gears"] = pd.to_numeric(trans[1], errors="coerce")
+
+# provera
+# print(df[["transmission", "trans_type", "gears"]]
+#       .drop_duplicates().sort_values("transmission").to_string())
+# print("Neuspelo parsiranje tipa:", df["trans_type"].isnull().sum())
+# print("Bez broja brzina:", df["gears"].isnull().sum())
+
+df["gears"] = df["gears"].fillna(0)
+df = df.drop(columns="transmission")
+
+# print(df["make"].value_counts())
+
+y = df["co2"]
+
+cat_cols = ["make", "vehicle_class", "fuel_type", "trans_type"]
+num_cols_B = ["engine_size", "cylinders", "gears"]           # scenario B: samo karakteristike vozila
+num_cols_A = num_cols_B + ["fuel_comb"]                       # scenario A: + potrošnja
+
+X_A = df[num_cols_A + cat_cols]
+X_B = df[num_cols_B + cat_cols]
+
+print(X_A.shape, X_B.shape)
