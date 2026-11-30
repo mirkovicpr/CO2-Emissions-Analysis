@@ -115,3 +115,21 @@ X_A = df[num_cols_A + cat_cols]
 X_B = df[num_cols_B + cat_cols]
 
 print(X_A.shape, X_B.shape)
+
+#Train and test
+from sklearn.model_selection import train_test_split
+
+train_idx , test_idx = train_test_split(df.index, test_size=0.10, random_state=42, stratify=df["fuel_type"])
+X_A_train, X_A_test = X_A.loc[train_idx], X_A.loc[test_idx]
+X_B_train, X_B_test = X_B.loc[train_idx], X_B.loc[test_idx]
+y_train, y_test = y.loc[train_idx], y.loc[test_idx]
+
+print("Trening:", len(train_idx), " Test:", len(test_idx))
+
+print(pd.DataFrame({
+    "cela baza": df["fuel_type"].value_counts(normalize=True),
+    "trening": df.loc[train_idx, "fuel_type"].value_counts(normalize=True),
+    "test": df.loc[test_idx, "fuel_type"].value_counts(normalize=True)
+}).round(3))
+
+print(pd.DataFrame({"trening": y_train.describe(), "test": y_test.describe()}).round(1))
